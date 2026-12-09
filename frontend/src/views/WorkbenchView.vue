@@ -60,6 +60,24 @@
             >
               {{ action }}
             </button>
+            <button
+              v-if="meta.key === 'archive'"
+              class="link"
+              type="button"
+              :data-testid="`access-open-${row.id}`"
+              @click="openArchiveAccess(String(row['档案编号']))"
+            >
+              报告包调阅
+            </button>
+            <button
+              v-if="meta.key === 'report'"
+              class="link"
+              type="button"
+              :data-testid="`review-open-${row.id}`"
+              @click="openReportReview(String(row['登记编号']), String(row['生效版本']))"
+            >
+              复核调阅
+            </button>
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -121,6 +139,38 @@
       </div>
     </details>
 
+    <details
+      v-if="meta.key === 'archive' && archiveAccess"
+      class="cross-module-panel"
+      data-testid="archive-access-details"
+      open
+    >
+      <summary class="cross-module-toggle">
+        档案 {{ archiveAccess.archiveCode }} 报告包调阅
+      </summary>
+      <div class="cross-module-body">
+        <ArchiveAccessPanel :key="archiveAccess.archiveCode" :archive-code="archiveAccess.archiveCode" />
+      </div>
+    </details>
+
+    <details
+      v-if="meta.key === 'report' && reportReview"
+      class="cross-module-panel"
+      data-testid="report-review-details"
+      open
+    >
+      <summary class="cross-module-toggle">
+        报告 {{ reportReview.reportCode }} 调阅复核
+      </summary>
+      <div class="cross-module-body">
+        <ReportAccessReviewPanel
+          :key="`${reportReview.reportCode}@${reportReview.version}`"
+          :report-code="reportReview.reportCode"
+          :version="reportReview.version"
+        />
+      </div>
+    </details>
+
     <footer class="page-foot">
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
       <span v-if="errorMessage" class="error-text">{{ errorMessage }}</span>
@@ -129,7 +179,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 
 import {
   createEntry,
@@ -142,6 +192,14 @@ import type { EntryRow } from '@/data/types'
 import { executeAllFlows } from '@/domain/cross-module'
 import type { CrossModuleFlow } from '@/domain/cross-module'
 
+// 调阅相关面板按需加载，不进入首屏脚本包
+const ArchiveAccessPanel = defineAsyncComponent(
+  () => import('@/components/ArchiveAccessPanel.vue'),
+)
+const ReportAccessReviewPanel = defineAsyncComponent(
+  () => import('@/components/ReportAccessReviewPanel.vue'),
+)
+
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
 const rows = ref<EntryRow[]>([])
@@ -153,6 +211,18 @@ const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
 const showCrossModule = ref(false)
+const archiveAccess = ref<{ archiveCode: string } | null>(null)
+const reportReview = ref<{ reportCode: string; version: string } | null>(null)
+
+function openArchiveAccess(archiveCode: string) {
+  reportReview.value = null
+  archiveAccess.value = { archiveCode }
+}
+
+function openReportReview(reportCode: string, version: string) {
+  archiveAccess.value = null
+  reportReview.value = { reportCode, version }
+}
 
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },

@@ -37,7 +37,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
-import { loadOverview } from '@/api/local-service'
+import { loadOverview } from '@/api/overview'
 import type { OverviewResult } from '@/data/types'
 
 const cards = ref<OverviewResult['cards']>([])
